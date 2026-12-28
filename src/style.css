@@ -1760,8 +1760,9 @@ tbody tr:last-child td {
 
 .toast-stack {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  top: max(24px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 1000;
   display: flex;
   flex-direction: column;
@@ -1864,10 +1865,8 @@ tbody tr:last-child td {
 }
 @media (max-width: 600px) {
   .toast-stack {
-    right: 16px;
-    bottom: max(16px, env(safe-area-inset-bottom));
-    left: 16px;
-    width: auto;
+    top: max(16px, env(safe-area-inset-top));
+    width: calc(100vw - 32px);
     gap: 10px;
   }
   .toast {
