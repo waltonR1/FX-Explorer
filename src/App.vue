@@ -664,7 +664,7 @@ onBeforeUnmount(() => {
                 </button>
               </div>
               <div class="quote-value">
-                {{ number(latest[i]?.rate, 5) }}<small>{{ code }}</small>
+                <span>{{ number(latest[i]?.rate, 5) }}</span><small>{{ code }}</small>
               </div>
               <div class="quote-bottom">
                 <span>{{ latest[i]?.date ?? t('noData') }}</span><span class="reference-tag"

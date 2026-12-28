@@ -39,18 +39,21 @@ const emit = defineEmits<{ zoom: [lo: number, hi: number] }>()
 const element = ref<HTMLDivElement>()
 let chart: echarts.ECharts | undefined
 let observer: ResizeObserver | undefined
-const colors = [
-  '#3f8068',
-  '#ca9256',
-  '#6b83b1',
-  '#a17897',
-  '#5ca3a3',
-  '#b4a045',
-  '#d07b7b',
-  '#878a9c',
+const lightColors = [
+  '#16786a',
+  '#c28435',
+  '#4772c4',
+  '#9c64a6',
+  '#2999a4',
+  '#9d8b28',
+  '#c76167',
+  '#737f96',
 ]
 function render() {
   if (!element.value) return
+  const colors = props.dark
+    ? ['#68d6ba', '#f1be79', '#8eb6ff', '#d3a3df', '#79d4e0', '#ddcf7d', '#f0a3a9', '#b6c3db']
+    : lightColors
   if (!chart) {
     chart = echarts.init(element.value, undefined, { renderer: 'canvas' })
     chart.on('datazoom', () => {
@@ -65,18 +68,18 @@ function render() {
       )
     })
   }
-  const panel = props.dark ? '#17211e' : '#ffffff'
-  const text = props.dark ? '#cdd9d1' : '#4e6058'
-  const line = props.dark ? '#2b3932' : '#e9eee8'
+  const panel = props.dark ? '#142035' : '#ffffff'
+  const text = props.dark ? '#acbad0' : '#5e6c80'
+  const line = props.dark ? '#2c3b52' : '#e1e7ef'
   const separate = props.mode === 'raw' && props.quotes.length > 2
   const count = separate ? props.quotes.length : 1
-  element.value.style.height = `${separate ? 90 + count * 150 : 410}px`
+  element.value.style.height = `${separate ? 90 + count * 150 : 450}px`
   chart.resize()
   const values = props.mode === 'index' ? props.indexed : props.groups.map((g) => g.values)
   const grids = Array.from({ length: count }, (_, i) => ({
-    left: 60,
-    right: !separate && props.mode === 'raw' && props.quotes.length === 2 ? 60 : 24,
-    top: separate ? 35 + i * 150 : 32,
+    left: 74,
+    right: !separate && props.mode === 'raw' && props.quotes.length === 2 ? 74 : 28,
+    top: separate ? 40 + i * 150 : 40,
     height: separate ? 110 : undefined,
     bottom: separate ? undefined : 76,
   }))
@@ -90,6 +93,7 @@ function render() {
     axisLabel: {
       show: i === count - 1,
       color: text,
+      fontSize: 14,
       hideOverlap: true,
       formatter: (v: string) => (props.groups.length > 350 ? v.slice(0, 7) : v),
     },
@@ -101,10 +105,11 @@ function render() {
     scale: true,
     splitNumber: separate ? 2 : 5,
     name: props.mode === 'raw' ? props.quotes[i] : 'Index',
-    nameTextStyle: { color: props.mode === 'raw' ? colors[i] : text },
+    nameTextStyle: { color: props.mode === 'raw' ? colors[i] : text, fontSize: 14 },
     position: (!separate && i === 1 ? 'right' : 'left') as 'left' | 'right',
     axisLabel: {
       color: text,
+      fontSize: 14,
       formatter: (v: number) =>
         new Intl.NumberFormat(props.lang, { maximumSignificantDigits: 5 }).format(v),
     },
@@ -115,7 +120,7 @@ function render() {
     backgroundColor: panel,
     color: colors,
     aria: { enabled: true },
-    textStyle: { fontFamily: 'system-ui, sans-serif' },
+    textStyle: { fontFamily: 'system-ui, sans-serif', fontSize: 14 },
     grid: grids,
     xAxis,
     yAxis,
@@ -125,7 +130,7 @@ function render() {
       confine: true,
       backgroundColor: panel,
       borderColor: line,
-      textStyle: { color: text },
+      textStyle: { color: text, fontSize: 15 },
       formatter: (parameters: unknown) => {
         const items = parameters as { dataIndex: number }[]
         const i = items[0]?.dataIndex
@@ -165,7 +170,7 @@ function render() {
         backgroundColor: panel,
         fillerColor: props.dark ? '#a4cfb522' : '#3f806816',
         handleStyle: { color: '#3f8068' },
-        textStyle: { color: text },
+        textStyle: { color: text, fontSize: 13 },
         dataBackground: { lineStyle: { color: '#a3bcae' }, areaStyle: { color: '#d4e2d8' } },
       },
     ],
@@ -178,7 +183,7 @@ function render() {
       showSymbol: props.groups.length <= 25,
       symbolSize: 5,
       connectNulls: false,
-      lineStyle: { width: 2 },
+      lineStyle: { width: 2.5 },
       emphasis: { focus: 'series' },
       clip: true,
     })),
@@ -215,7 +220,7 @@ function png() {
   if (!chart || !element.value || !props.groups.length) return
   const first = props.groups[props.window[0]]
   const last = props.groups[props.window[1]]
-  const text = props.dark ? '#cdd9d1' : '#4e6058'
+  const text = props.dark ? '#acbad0' : '#5e6c80'
   const el = document.createElement('div')
   el.style.cssText = `position:fixed;left:-10000px;width:${Math.max(800, element.value.clientWidth)}px;height:${element.value.clientHeight + 80}px`
   document.body.appendChild(el)
@@ -250,7 +255,7 @@ function png() {
     a.href = output.getDataURL({
       type: 'png',
       pixelRatio: 2,
-      backgroundColor: props.dark ? '#17211e' : '#fff',
+      backgroundColor: props.dark ? '#142035' : '#fff',
     })
     a.click()
   } finally {
