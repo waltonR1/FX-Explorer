@@ -58,7 +58,7 @@ Vue 3、TypeScript、Vite、按需 ECharts、普通 CSS、idb、vite-plugin-pwa�
 
 计算、网络、持久化/校验、导出、翻译、图表分别成模块。锁文件固定依赖，应用资源不依赖 CDN 字体或图表。首次安装依赖需联网。保留第三方许可，格式化与 Git 属性防止改写原型。
 
-核心文档只有 `docs/` 内的 README.md、SPEC.md、DECISIONS.md、CHANGELOG.md，原始 HTML 存放在 `prototype/`。Git/SemVer，v0.1.0 为确认后起点，核心验收后标记 v1.0.0。
+核心文档只有项目根目录的 README.md，以及 `docs/` 内的 SPEC.md、DECISIONS.md、CHANGELOG.md；原始 HTML 存放在 `prototype/`。Git/SemVer，v0.1.0 为确认后起点，核心验收后标记 v1.0.0。
 
 ## 验收
 

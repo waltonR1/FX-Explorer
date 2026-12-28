@@ -5,7 +5,7 @@
 - 个人使用优先，免费或低成本，无注册、权限系统、独立后端。
 - 支持联网更新、离线使用、本地运行及 Cloudflare Pages 静态部署。
 - 原始 `prototype/EUR_Historical_Exchange_Rates.html` 原样保留。
-- 核心文档仅 `docs/` 下的 README.md、SPEC.md、DECISIONS.md、CHANGELOG.md。
+- 核心文档仅项目根目录的 README.md，以及 `docs/` 下的 SPEC.md、DECISIONS.md、CHANGELOG.md。
 - 使用 Git 和 SemVer：初始开发版本 v0.1.0；核心功能完成并通过测试后发布 v1.0.0。
 - 普通实现细节自主决定；重大方向一次集中确认后直接开发、测试、交付。
 
@@ -60,7 +60,7 @@
 
 ## 实现与交付记录
 
-- 用户后续要求调整最初文档与 HTML 的位置：四份核心文档集中到 `docs/`，原始 HTML 移入 `prototype/`，同步调整链接、格式化及原型保护规则；不改动原型内容。
+- 用户明确确认目录安排：“README.md 还是放在项目根目录吧，其他三份文档放 docs，原始 HTML 放 prototype，相关引用也同步调整。”最终 README.md 位于根目录，其余三份核心文档位于 `docs/`，原始 HTML 位于 `prototype/`；同步调整链接与格式化规则，不改动原型内容。
 
 - 显示默认采用归一化，便于四币种对比；实际值两条使用双轴，更多币种用独立面板，最多八个目标。
 - 本地 EUR 原始观察按币种保存，可见日期并集不补交易日；统计以原始日度值为准。数据查询覆盖与观察覆盖分开，避免部分缓存冒充完整历史。

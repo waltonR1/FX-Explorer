@@ -18,9 +18,9 @@ npm run build
 npm run preview
 ```
 
-默认地址 `http://127.0.0.1:4173`。升级应用需要 HTTP / HTTPS 服务，不能双击 `dist/index.html`。原始 [HTML 原型](../prototype/EUR_Historical_Exchange_Rates.html) 仍可双击离线打开，原始字节保持不变。
+默认地址 `http://127.0.0.1:4173`。升级应用需要 HTTP / HTTPS 服务，不能双击 `dist/index.html`。原始 [HTML 原型](prototype/EUR_Historical_Exchange_Rates.html) 仍可双击离线打开，原始字节保持不变。
 
-四份核心文档位于 `docs/`，原始 HTML 位于 `prototype/`。本文所有命令均在项目根目录运行。
+README.md 位于项目根目录，SPEC.md、DECISIONS.md、CHANGELOG.md 位于 `docs/`，原始 HTML 位于 `prototype/`。本文所有命令均在项目根目录运行。
 
 ## 使用
 
@@ -88,4 +88,4 @@ npm audit
 
 代码入口：`src/App.vue`（状态与操作）、`src/components/RateChart.vue`（图表）、`src/math.ts`（纯计算）、`src/api.ts`（来源适配）、`src/storage.ts`（缓存与备份）、`src/exports.ts`（导出）、`src/i18n.ts`（文案）。`src/currencies.json` 为 ECB 目录启动快照，运行时通过同来源目录更新。
 
-正式需求见 [SPEC.md](SPEC.md)，原始问题及确认见 [DECISIONS.md](DECISIONS.md)，版本变化见 [CHANGELOG.md](CHANGELOG.md)。Git 使用 SemVer 标签 v0.1.0 / v1.0.0。构建生成 `dist/third-party-licenses.txt`，保留运行时依赖的许可与 NOTICE，包括 Vue / idb 的 MIT、ECharts 的 Apache-2.0。数据受 ECB 上游条款约束，Frankfurter 软件许可不替代数据条款。
+正式需求见 [SPEC.md](docs/SPEC.md)，原始问题及确认见 [DECISIONS.md](docs/DECISIONS.md)，版本变化见 [CHANGELOG.md](docs/CHANGELOG.md)。Git 使用 SemVer 标签 v0.1.0 / v1.0.0。构建生成 `dist/third-party-licenses.txt`，保留运行时依赖的许可与 NOTICE，包括 Vue / idb 的 MIT、ECharts 的 Apache-2.0。数据受 ECB 上游条款约束，Frankfurter 软件许可不替代数据条款。
