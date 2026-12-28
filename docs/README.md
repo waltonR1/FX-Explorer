@@ -18,7 +18,9 @@ npm run build
 npm run preview
 ```
 
-默认地址 `http://127.0.0.1:4173`。升级应用需要 HTTP / HTTPS 服务，不能双击 `dist/index.html`。原始 [HTML 原型](EUR_Historical_Exchange_Rates.html) 仍可双击离线打开，原始字节保持不变。
+默认地址 `http://127.0.0.1:4173`。升级应用需要 HTTP / HTTPS 服务，不能双击 `dist/index.html`。原始 [HTML 原型](../prototype/EUR_Historical_Exchange_Rates.html) 仍可双击离线打开，原始字节保持不变。
+
+四份核心文档位于 `docs/`，原始 HTML 位于 `prototype/`。本文所有命令均在项目根目录运行。
 
 ## 使用
 

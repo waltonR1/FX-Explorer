@@ -25,7 +25,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,json,txt,woff2}'],
-        navigateFallbackDenylist: [/^\/EUR_Historical_Exchange_Rates\.html/],
+        navigateFallbackDenylist: [/^\/prototype\//],
         cleanupOutdatedCaches: true,
       },
     }),
