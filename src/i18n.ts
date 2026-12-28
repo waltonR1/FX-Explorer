@@ -1,5 +1,6 @@
 export const words = {
   zh: {
+    notifications: '通知',
     workspace: '个人外汇工作台',
     overview: '行情与研究',
     local: '本地数据',
@@ -132,6 +133,7 @@ export const words = {
     loading: '正在读取本地工作台…',
   },
   en: {
+    notifications: 'Notifications',
     workspace: 'PERSONAL FX WORKSPACE',
     overview: 'Market & research',
     local: 'Local data',

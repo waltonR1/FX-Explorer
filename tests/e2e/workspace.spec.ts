@@ -107,7 +107,7 @@ test('research, export, preferences, backup and invalid import', async ({ page }
   })
   await expect(page.getByRole('alert')).toContainText('原有数据未更改')
   await page.getByLabel('导入备份', { exact: true }).setInputFiles((await backup.path())!)
-  await expect(page.getByRole('status')).toContainText('备份已恢复')
+  await expect(page.locator('.toast').filter({ hasText: '备份已恢复' })).toBeVisible()
   await page.getByRole('button', { name: '偏好设置', exact: true }).click()
   await page.getByLabel('外观', { exact: true }).selectOption('dark')
   await page.getByLabel('界面语言', { exact: true }).selectOption('en')
@@ -132,7 +132,9 @@ test('currency changes, same-date conversion and complete-history caching', asyn
   await expect(page.locator('.converter-result')).toContainText('681.82')
   await page.getByRole('button', { name: '本地数据', exact: true }).click()
   await page.getByRole('button', { name: '下载所选币种完整历史', exact: true }).click()
-  await expect(page.getByRole('status')).toContainText('完整历史已下载', { timeout: 30000 })
+  await expect(page.locator('.toast').filter({ hasText: '完整历史已下载' })).toBeVisible({
+    timeout: 30000,
+  })
   await expect(page.locator('.table-wrap table').first()).toContainText('1999-01-04')
 })
 test('production PWA reloads offline with cached rates at mobile width', async ({
@@ -174,4 +176,32 @@ test('failed refresh retains cached observations and makes incomplete history ex
   await page.getByRole('button', { name: '应用', exact: true }).click()
   await expect(page.locator('.inline-warning').first()).toContainText('尚未完整缓存')
   await expect(page.getByRole('alert')).toContainText('已保留本地数据')
+})
+
+test('toasts do not move the page, pause on hover, expire and can be shown again', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await mockProvider(page)
+  await waitReady(page)
+  const heading = page.locator('.page-heading')
+  const headingTop = () => heading.evaluate((el) => el.getBoundingClientRect().top + scrollY)
+  const before = await headingTop()
+  await page.getByRole('button', { name: '↓ JSON', exact: true }).click()
+  const toast = page.locator('.toast').filter({ hasText: '导出文件已生成' })
+  await expect(toast).toBeVisible()
+  expect(await headingTop()).toBe(before)
+  await expect(page.locator('main .banner')).toHaveCount(0)
+  await page.clock.fastForward(3000)
+  await toast.hover()
+  await page.clock.fastForward(6000)
+  await expect(toast).toBeVisible()
+  await page.mouse.move(0, 0)
+  await page.clock.fastForward(1800)
+  await expect(toast).toHaveCount(0)
+  await page.getByRole('button', { name: '↓ JSON', exact: true }).click()
+  await expect(toast).toBeVisible()
+  await toast.getByRole('button', { name: '关闭', exact: true }).click()
+  await expect(toast).toHaveCount(0)
+  expect(await headingTop()).toBe(before)
 })

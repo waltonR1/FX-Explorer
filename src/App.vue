@@ -2,6 +2,7 @@
 import { computed, onMounted, onBeforeUnmount, reactive, ref, watch, nextTick } from 'vue'
 import { useRegisterSW } from 'virtual:pwa-register/vue'
 import RateChart from './components/RateChart.vue'
+import ToastStack, { type ToastItem } from './components/ToastStack.vue'
 import catalogue from './currencies.json'
 import { version } from '../package.json'
 import { words, type Word } from './i18n'
@@ -155,6 +156,41 @@ let timer: ReturnType<typeof setInterval> | undefined
 let settingsTimer: ReturnType<typeof setTimeout> | undefined
 let active = true
 let cacheWriteFailed = false
+
+const toastItems = computed<ToastItem[]>(() => {
+  const items: ToastItem[] = []
+  if (!ready.value)
+    items.push({ id: 'loading', message: t('loading'), kind: 'loading', duration: 0 })
+  if (error.value)
+    items.push({ id: 'error', message: t(error.value), kind: 'error', duration: 9000 })
+  if (storageWarning.value)
+    items.push({ id: 'storage', message: t('cacheFailed'), kind: 'warning', duration: 0 })
+  if (notice.value)
+    items.push({
+      id: 'notice',
+      message: t(notice.value),
+      kind: notice.value === 'maxQuotes' || notice.value === 'offlineAction' ? 'info' : 'success',
+      duration: 4500,
+    })
+  if (needRefresh.value)
+    items.push({
+      id: 'update',
+      message: t('appUpdate'),
+      kind: 'info',
+      duration: 0,
+      actionLabel: t('updateApp'),
+    })
+  else if (offlineReady.value)
+    items.push({ id: 'offline', message: t('offlineReady'), kind: 'success', duration: 4500 })
+  return items
+})
+function dismissToast(id: string) {
+  if (id === 'error') error.value = null
+  if (id === 'notice') notice.value = null
+  if (id === 'storage') storageWarning.value = false
+  if (id === 'update') needRefresh.value = false
+  if (id === 'offline') offlineReady.value = false
+}
 
 watch(
   dark,
@@ -504,6 +540,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <ToastStack
+    :items="toastItems"
+    :label="t('notifications')"
+    :close-label="t('close')"
+    @dismiss="dismissToast"
+    @action="updateServiceWorker(true)"
+  />
   <div class="app-shell">
     <aside class="sidebar">
       <a href="#" class="brand" @click.prevent="tab = 'overview'"
@@ -570,22 +613,6 @@ onBeforeUnmount(() => {
         </div>
       </header>
       <main>
-        <div v-if="!ready" class="banner">{{ t('loading') }}</div>
-        <div v-if="error" class="banner error" role="alert">
-          {{ t(error) }}<button :aria-label="t('close')" @click="error = null">×</button>
-        </div>
-        <div v-if="storageWarning" class="banner warning" role="alert">{{ t('cacheFailed') }}</div>
-        <div v-if="notice" class="banner" role="status">
-          {{ t(notice) }}<button :aria-label="t('close')" @click="notice = null">×</button>
-        </div>
-        <div v-if="needRefresh || offlineReady" class="banner">
-          <span>{{ t(needRefresh ? 'appUpdate' : 'offlineReady') }}</span><button
-            v-if="needRefresh"
-            @click="updateServiceWorker(true)"
-          >
-            {{ t('updateApp') }}</button
-          ><button v-else :aria-label="t('close')" @click="offlineReady = false">×</button>
-        </div>
         <template v-if="tab === 'overview'">
           <section class="page-heading">
             <div>
