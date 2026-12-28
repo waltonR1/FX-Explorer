@@ -7,13 +7,13 @@ export default defineConfig({
     vue(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png'],
+      includeAssets: ['icon.svg', 'icon-32.png', 'icon-192.png', 'icon-512.png'],
       manifest: {
         name: 'FX Explorer · 外汇数据工作台',
         short_name: 'FX Explorer',
         description: 'Personal ECB reference rate workspace',
-        theme_color: '#172e28',
-        background_color: '#f5f6f2',
+        theme_color: '#2563eb',
+        background_color: '#f3f5f9',
         display: 'standalone',
         start_url: '/',
         scope: '/',

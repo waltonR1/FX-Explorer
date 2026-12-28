@@ -172,28 +172,11 @@ small,
   letter-spacing: -0.6px;
 }
 .brand-symbol {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   flex-shrink: 0;
   width: 42px;
   height: 44px;
-  border-radius: 12px;
-  background: #3275e9;
-  color: #fff;
-  font:
-    italic 700 30px Georgia,
-    serif;
-  letter-spacing: -3px;
-  padding-right: 5px;
-}
-.brand-symbol span {
-  position: absolute;
-  top: 0;
-  right: 3px;
-  font: 18px system-ui;
-  letter-spacing: 0;
+  object-fit: contain;
 }
 .brand small {
   display: block;

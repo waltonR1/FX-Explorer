@@ -507,8 +507,7 @@ onBeforeUnmount(() => {
   <div class="app-shell">
     <aside class="sidebar">
       <a href="#" class="brand" @click.prevent="tab = 'overview'"
-        ><span class="brand-symbol">fx<span>↗</span></span
-        ><span
+        ><img class="brand-symbol" src="/icon.svg" alt="" aria-hidden="true" /><span
           >FX Explorer<small>{{ t('workspace') }}</small></span
         ></a
       >

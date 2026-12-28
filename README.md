@@ -86,6 +86,8 @@ npm audit
 
 `npm run format` 格式化源代码和文档，忽略原型。使用 `npm ci` 与锁文件。Workbox 的 glob / minimatch 构建依赖用 overrides 指向修复版本，升级 PWA 插件时复查并重跑构建和离线测试。
 
+品牌图标源文件为 `public/icon.svg`，页面左上角和浏览器标签共用；`public/icon-32.png` 为浏览器兼容版本，`public/icon-192.png` 和 `public/icon-512.png` 为 PWA 安装图标。调整图标后应同步更新 PNG。
+
 代码入口：`src/App.vue`（状态与操作）、`src/components/RateChart.vue`（图表）、`src/math.ts`（纯计算）、`src/api.ts`（来源适配）、`src/storage.ts`（缓存与备份）、`src/exports.ts`（导出）、`src/i18n.ts`（文案）。`src/currencies.json` 为 ECB 目录启动快照，运行时通过同来源目录更新。
 
 正式需求见 [SPEC.md](docs/SPEC.md)，原始问题及确认见 [DECISIONS.md](docs/DECISIONS.md)，版本变化见 [CHANGELOG.md](docs/CHANGELOG.md)。Git 使用 SemVer 标签 v0.1.0 / v1.0.0 / v1.0.1 / v1.0.2。构建生成 `dist/third-party-licenses.txt`，保留运行时依赖的许可与 NOTICE，包括 Vue / idb 的 MIT、ECharts 的 Apache-2.0。数据受 ECB 上游条款约束，Frankfurter 软件许可不替代数据条款。
