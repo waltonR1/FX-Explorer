@@ -8,7 +8,7 @@
   color-scheme: light;
   --bg: #f3f5f9;
   --panel: #fff;
-  --sidebar: #142238;
+  --sidebar: #f8faff;
   --ink: #18283e;
   --muted: #5e6c80;
   --line: #e1e7ef;
@@ -318,6 +318,47 @@ small,
   padding-left: 13px;
   font-size: 12px;
   color: #97abc7;
+}
+:root:not([data-theme='dark']) .sidebar {
+  color: var(--ink);
+  border-right: 1px solid var(--line);
+}
+:root:not([data-theme='dark']) .brand {
+  color: var(--ink);
+}
+:root:not([data-theme='dark']) .brand small,
+:root:not([data-theme='dark']) .nav-label,
+:root:not([data-theme='dark']) .watch-row small,
+:root:not([data-theme='dark']) .sidebar-bottom,
+:root:not([data-theme='dark']) .sidebar-bottom p {
+  color: #60718b;
+}
+:root:not([data-theme='dark']) .sidebar nav button {
+  color: #435570;
+}
+:root:not([data-theme='dark']) .sidebar nav button:hover {
+  background: #eef3fc;
+}
+:root:not([data-theme='dark']) .sidebar nav button.selected {
+  color: #235cc6;
+  background: #e7efff;
+  box-shadow: none;
+}
+:root:not([data-theme='dark']) .nav-dot {
+  background: #3874df;
+}
+:root:not([data-theme='dark']) .sidebar-watchlist {
+  border-top-color: var(--line);
+}
+:root:not([data-theme='dark']) .currency-symbol {
+  color: #49658d;
+  background: #e9eff9;
+}
+:root:not([data-theme='dark']) .watch-row .star {
+  color: #9d7723;
+}
+:root:not([data-theme='dark']) .watch-row .star:hover {
+  background: #e9eff9;
 }
 .status-dot {
   display: inline-block;
