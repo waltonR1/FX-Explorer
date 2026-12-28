@@ -1,0 +1,177 @@
+import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+const currencies = JSON.parse(
+  readFileSync(new URL('../../src/currencies.json', import.meta.url), 'utf8'),
+)
+// Deliberately synthetic test rates; never bundled into the application.
+async function mockProvider(page: Page) {
+  await page.route('https://api.frankfurter.dev/**', async (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname.includes('currencies')) {
+      await route.fulfill({ json: currencies })
+      return
+    }
+    const quotes = url.searchParams.get('quotes')!.split(',')
+    const end = url.searchParams.get('to') ?? new Date().toISOString().slice(0, 10)
+    const from = url.searchParams.get('from')
+    const dates: string[] = []
+    if (from) {
+      const d = new Date(from + 'T00:00:00Z')
+      const days = Math.min(20000, Math.round((Date.parse(end) - d.getTime()) / 86400000))
+      for (let i = 0; i <= days; i++) {
+        const date = d.toISOString().slice(0, 10)
+        if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) dates.push(date)
+        d.setUTCDate(d.getUTCDate() + 1)
+      }
+    } else dates.push(end)
+    const rates: Record<string, number> = { USD: 1.1, CNY: 7.5, GBP: 0.85, JPY: 160, CHF: 0.95 }
+    const result = dates.flatMap((date, i) =>
+      quotes.map((quote) => ({
+        date,
+        base: 'EUR',
+        quote,
+        rate: (rates[quote] ?? 2) * (1 + Math.sin(i / 20) * 0.02),
+      })),
+    )
+    await route.fulfill({ json: result })
+  })
+}
+async function waitReady(page: Page) {
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: '更新数据', exact: true })).toBeEnabled({
+    timeout: 30000,
+  })
+  await expect(page.locator('.rate-chart canvas')).toBeVisible()
+}
+test('research, export, preferences, backup and invalid import', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await mockProvider(page)
+  await waitReady(page)
+  await expect(page.locator('.quote-card')).toHaveCount(4)
+  await expect(page.locator('.quote-value').first()).toContainText('1.1')
+  const initialCount = Number(
+    await page.locator('.statistics-panel tbody tr').first().locator('td').last().innerText(),
+  )
+  const initialBase = await page.locator('.base-date').innerText()
+  await page.locator('.rate-chart').hover({ position: { x: 300, y: 180 } })
+  await page.mouse.wheel(0, -500)
+  await expect
+    .poll(async () =>
+      Number(
+        await page.locator('.statistics-panel tbody tr').first().locator('td').last().innerText(),
+      ),
+    )
+    .toBeLessThan(initialCount)
+  await expect(page.locator('.base-date')).toHaveText(initialBase)
+  await page.getByRole('button', { name: '↺ 重置缩放', exact: true }).click()
+  await expect(page.locator('.statistics-panel tbody tr').first().locator('td').last()).toHaveText(
+    String(initialCount),
+  )
+  await page.getByRole('button', { name: '周', exact: true }).click()
+  await expect(page.locator('.chart-footer')).toContainText('图表点')
+  await page.getByRole('button', { name: '实际汇率', exact: true }).click()
+  await expect(page.locator('.rate-chart')).toHaveCSS('height', '690px')
+  await page.getByRole('button', { name: '归一化 · 100', exact: true }).click()
+  const jsonDownload = page.waitForEvent('download')
+  await page.getByRole('button', { name: '↓ JSON', exact: true }).click()
+  const json = await jsonDownload
+  expect(json.suggestedFilename()).toMatch(/FX-EUR-.*\.json/)
+  const jsonPath = await json.path()
+  const fs = await import('node:fs/promises')
+  const exported = JSON.parse(await fs.readFile(jsonPath!, 'utf8'))
+  expect(exported.source).toBe('ECB')
+  expect(exported.quotes).toHaveLength(4)
+  expect(exported.observations.length).toBeGreaterThan(0)
+  const csvDownload = page.waitForEvent('download')
+  await page.getByRole('button', { name: '↓ CSV', exact: true }).click()
+  const csv = await csvDownload
+  expect(await fs.readFile((await csv.path())!, 'utf8')).toContain('source_url')
+  const pngDownload = page.waitForEvent('download')
+  await page.getByRole('button', { name: '↓ PNG', exact: true }).click()
+  const png = await pngDownload
+  expect((await fs.readFile((await png.path())!)).subarray(1, 4).toString()).toBe('PNG')
+  await page.getByLabel('起始日期', { exact: true }).fill('2025-01-02')
+  await page.getByLabel('结束日期', { exact: true }).fill('2024-01-02')
+  await page.getByRole('button', { name: '应用', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('请选择有效日期')
+  await page.getByRole('button', { name: '5Y', exact: true }).click()
+  await page.getByRole('button', { name: '本地数据', exact: true }).click()
+  const backupDownload = page.waitForEvent('download')
+  await page.getByRole('button', { name: '↓ 导出完整备份', exact: true }).click()
+  const backup = await backupDownload
+  await page.getByLabel('导入备份', { exact: true }).setInputFiles({
+    name: 'invalid.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"app":"no"}'),
+  })
+  await expect(page.getByRole('alert')).toContainText('原有数据未更改')
+  await page.getByLabel('导入备份', { exact: true }).setInputFiles((await backup.path())!)
+  await expect(page.getByRole('status')).toContainText('备份已恢复')
+  await page.getByRole('button', { name: '偏好设置', exact: true }).click()
+  await page.getByLabel('外观', { exact: true }).selectOption('dark')
+  await page.getByLabel('界面语言', { exact: true }).selectOption('en')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.getByRole('heading', { name: 'Preferences', exact: true })).toBeVisible()
+  await page.waitForTimeout(350)
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  expect(errors).toEqual([])
+})
+test('currency changes, same-date conversion and complete-history caching', async ({ page }) => {
+  await mockProvider(page)
+  await waitReady(page)
+  await page.locator('.base-control select').selectOption('USD')
+  await expect(page.locator('.quote-card').first()).toContainText('USD / EUR')
+  await expect(page.getByRole('button', { name: '更新数据', exact: true })).toBeEnabled()
+  await page.getByLabel('货币换算 基础货币', { exact: true }).selectOption('USD')
+  await expect(page.getByRole('button', { name: '更新数据', exact: true })).toBeEnabled()
+  await page.getByLabel('货币换算 币种', { exact: true }).selectOption('CNY')
+  await page.getByLabel('金额', { exact: true }).fill('100')
+  await expect(page.locator('.converter-result')).toContainText('681.82')
+  await page.getByRole('button', { name: '本地数据', exact: true }).click()
+  await page.getByRole('button', { name: '下载所选币种完整历史', exact: true }).click()
+  await expect(page.getByRole('status')).toContainText('完整历史已下载', { timeout: 30000 })
+  await expect(page.locator('.table-wrap table').first()).toContainText('1999-01-04')
+})
+test('production PWA reloads offline with cached rates at mobile width', async ({
+  page,
+  context,
+}) => {
+  await mockProvider(page)
+  await waitReady(page)
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await page.reload()
+  await expect(page.locator('.rate-chart canvas')).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.locator('.connection')).toContainText('离线模式')
+  await expect(page.locator('.quote-card').first()).toContainText('1.1')
+  await expect(page.locator('.rate-chart canvas')).toBeVisible()
+  await page.getByRole('button', { name: '月', exact: true }).click()
+  await expect(page.locator('.rate-chart canvas')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+test('failed refresh retains cached observations and makes incomplete history explicit', async ({
+  page,
+}) => {
+  await mockProvider(page)
+  await waitReady(page)
+  await page.route('https://api.frankfurter.dev/v2/providers/ecb/rates?**', (route) =>
+    route.abort(),
+  )
+  await page.route('https://data-api.ecb.europa.eu/**', (route) => route.abort())
+  await page.getByRole('button', { name: '更新数据', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('已保留本地数据')
+  await expect(page.locator('.quote-card').first()).toContainText('1.1')
+  await expect(page.locator('.rate-chart canvas')).toBeVisible()
+  await page.getByLabel('起始日期', { exact: true }).fill('1999-01-04')
+  await page.getByRole('button', { name: '应用', exact: true }).click()
+  await expect(page.locator('.inline-warning').first()).toContainText('尚未完整缓存')
+  await expect(page.getByRole('alert')).toContainText('已保留本地数据')
+})
