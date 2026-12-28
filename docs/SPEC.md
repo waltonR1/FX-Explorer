@@ -1,6 +1,6 @@
 # FX Explorer 正式需求与技术方案
 
-版本：v1.1.1。六项重大方向均经用户确认，原始问题及结果保存在 DECISIONS.md。
+版本：v1.1.2。六项重大方向均经用户确认，原始问题及结果保存在 DECISIONS.md。
 
 ## 产品边界
 
@@ -65,6 +65,8 @@ Vue 3、TypeScript、Vite、按需 ECharts、普通 CSS、idb、vite-plugin-pwa�
 计算、网络、持久化/校验、导出、翻译、图表分别成模块。锁文件固定依赖，应用资源不依赖 CDN 字体或图表。首次安装依赖需联网。保留第三方许可，格式化与 Git 属性防止改写原型。
 
 核心文档只有项目根目录的 README.md，以及 `docs/` 内的 SPEC.md、DECISIONS.md、CHANGELOG.md；原始 HTML 存放在 `prototype/`。Git/SemVer，v0.1.0 为确认后起点，核心验收后标记 v1.0.0。
+
+用户确认项目原创代码与文档采用 MIT，版权为 `2026 FX Explorer contributors`。根目录 LICENSE、包元数据、锁文件保持一致；构建输出 license.txt 与 third-party-licenses.txt。第三方软件及汇率数据保留其上游条款。GitHub / Pages 上传说明以当前 master 分支为准，不把本地构建等同于已经远程发布。
 
 ## 验收
 

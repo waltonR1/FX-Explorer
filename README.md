@@ -58,6 +58,16 @@ README.md 位于项目根目录，SPEC.md、DECISIONS.md、CHANGELOG.md 位于 `
 
 ## Cloudflare Pages
 
+先将项目推送到 GitHub：创建空仓库，不自动生成 README 或许可证（本项目已提供），再在项目根目录执行以下命令，将地址替换为你的实际仓库：
+
+```powershell
+git remote add origin https://github.com/YOUR_ACCOUNT/fx-explorer.git
+git push -u origin master
+git push origin --tags
+```
+
+然后在 Cloudflare Pages 关联该仓库，生产分支选择 `master`。
+
 `dist/` 是静态产物，无需 Functions、数据库或密钥。Git 部署设置：
 
 | 设置       | 值                                            |
@@ -65,6 +75,7 @@ README.md 位于项目根目录，SPEC.md、DECISIONS.md、CHANGELOG.md 位于 `
 | 构建命令   | `npm run build`                               |
 | 输出目录   | `dist`                                        |
 | 项目根目录 | 仓库根目录                                    |
+| 生产分支   | `master`                                      |
 | Node 版本  | `NODE_VERSION=24.22.1` 或仓库 `.node-version` |
 
 也可在本机构建后，在 Pages Direct Upload 上传 `dist` 文件夹或将其中内容打包为 ZIP 上传，`index.html` 应在部署包根部。参见 [Pages 构建配置](https://developers.cloudflare.com/pages/configuration/build-configuration/) 和 [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)。
@@ -91,4 +102,12 @@ npm audit
 
 代码入口：`src/App.vue`（状态与操作）、`src/components/RateChart.vue`（图表）、`src/math.ts`（纯计算）、`src/api.ts`（来源适配）、`src/storage.ts`（缓存与备份）、`src/exports.ts`（导出）、`src/i18n.ts`（文案）。`src/currencies.json` 为 ECB 目录启动快照，运行时通过同来源目录更新。
 
-正式需求见 [SPEC.md](docs/SPEC.md)，原始问题及确认见 [DECISIONS.md](docs/DECISIONS.md)，版本变化见 [CHANGELOG.md](docs/CHANGELOG.md)。Git 使用 SemVer 标签，当前版本 v1.1.1，历史标签保留。构建生成 `dist/third-party-licenses.txt`，保留运行时依赖的许可与 NOTICE，包括 Vue / idb 的 MIT、ECharts 的 Apache-2.0。数据受 ECB 上游条款约束，Frankfurter 软件许可不替代数据条款。
+正式需求见 [SPEC.md](docs/SPEC.md)，原始问题及确认见 [DECISIONS.md](docs/DECISIONS.md)，版本变化见 [CHANGELOG.md](docs/CHANGELOG.md)。Git 使用 SemVer 标签，当前版本 v1.1.2，历史标签保留。构建生成 `dist/third-party-licenses.txt`，保留运行时依赖的许可与 NOTICE，包括 Vue / idb 的 MIT、ECharts 的 Apache-2.0。数据受 ECB 上游条款约束，Frankfurter 软件许可不替代数据条款。
+
+## License
+
+本项目原创代码和文档采用 [MIT License](LICENSE)，版权署名为 `2026 FX Explorer contributors`。GitHub 会读取根目录 LICENSE；包元数据使用 SPDX 标识 `MIT`。`private: true` 仅用于防止误发布 npm 包，不影响 GitHub 开源或 Cloudflare 部署。
+
+第三方软件保留各自的版权及许可证，包括原型内嵌的 ECharts。汇率数据和来源机构标识不属于本项目 MIT 授权范围，须遵守 [ECB 使用条款](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html)；Frankfurter 的软件许可不替代 [上游数据条款](https://frankfurter.dev/license/)。
+
+构建会将项目许可复制到 `dist/license.txt`，并生成 `dist/third-party-licenses.txt`；上传 Cloudflare 时应保留这两个文件。GitHub 源码仓库无需提交 node_modules、dist、浏览器缓存、IDE 文件或本地交付压缩包，这些路径已通过 .gitignore 排除。
