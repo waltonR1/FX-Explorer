@@ -1,5 +1,8 @@
 export const words = {
   zh: {
+    searchCurrencies: '搜索币种代码或名称',
+    allCurrencies: '全部币种',
+    noMatches: '没有匹配的选项',
     notifications: '通知',
     workspace: '个人外汇工作台',
     overview: '行情与研究',
@@ -133,6 +136,9 @@ export const words = {
     loading: '正在读取本地工作台…',
   },
   en: {
+    searchCurrencies: 'Search currency code or name',
+    allCurrencies: 'All currencies',
+    noMatches: 'No matching options',
     notifications: 'Notifications',
     workspace: 'PERSONAL FX WORKSPACE',
     overview: 'Market & research',

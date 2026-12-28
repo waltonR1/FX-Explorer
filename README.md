@@ -26,6 +26,7 @@ README.md 位于项目根目录，SPEC.md、DECISIONS.md、CHANGELOG.md 位于 `
 
 - 默认 EUR 基础货币，比较 USD / CNY / GBP / JPY 近五年走势，以共同有效分组为 100。
 - ECB 目录内任意基础 / 目标配对，最多同时对比 8 个目标。目录包含退出或停发币种；历史覆盖不等于有当前报价。
+- 币种下拉框可搜索代码、中英文名称，自选币种置顶。支持方向键选择、Enter 确认、Esc 关闭；语言、外观和换算器使用同一套选择控件。
 - 实际汇率模式中，两条曲线使用双轴，更多币种使用独立面板；归一化使用同一坐标轴。
 - 日期筛选、日 / 周 / 月 / 年粒度、滚轮缩放及拖动时间轴；统计与导出随可视区间更新。
 - 换算器使用最新已发布的同日参考价，支持交换币种；不含手续费和买卖价差。
@@ -90,4 +91,4 @@ npm audit
 
 代码入口：`src/App.vue`（状态与操作）、`src/components/RateChart.vue`（图表）、`src/math.ts`（纯计算）、`src/api.ts`（来源适配）、`src/storage.ts`（缓存与备份）、`src/exports.ts`（导出）、`src/i18n.ts`（文案）。`src/currencies.json` 为 ECB 目录启动快照，运行时通过同来源目录更新。
 
-正式需求见 [SPEC.md](docs/SPEC.md)，原始问题及确认见 [DECISIONS.md](docs/DECISIONS.md)，版本变化见 [CHANGELOG.md](docs/CHANGELOG.md)。Git 使用 SemVer 标签，当前版本 v1.0.3，历史标签保留。构建生成 `dist/third-party-licenses.txt`，保留运行时依赖的许可与 NOTICE，包括 Vue / idb 的 MIT、ECharts 的 Apache-2.0。数据受 ECB 上游条款约束，Frankfurter 软件许可不替代数据条款。
+正式需求见 [SPEC.md](docs/SPEC.md)，原始问题及确认见 [DECISIONS.md](docs/DECISIONS.md)，版本变化见 [CHANGELOG.md](docs/CHANGELOG.md)。Git 使用 SemVer 标签，当前版本 v1.1.0，历史标签保留。构建生成 `dist/third-party-licenses.txt`，保留运行时依赖的许可与 NOTICE，包括 Vue / idb 的 MIT、ECharts 的 Apache-2.0。数据受 ECB 上游条款约束，Frankfurter 软件许可不替代数据条款。

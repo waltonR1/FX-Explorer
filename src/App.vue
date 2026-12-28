@@ -3,6 +3,7 @@ import { computed, onMounted, onBeforeUnmount, reactive, ref, watch, nextTick } 
 import { useRegisterSW } from 'virtual:pwa-register/vue'
 import RateChart from './components/RateChart.vue'
 import ToastStack, { type ToastItem } from './components/ToastStack.vue'
+import AppSelect, { type SelectOption } from './components/AppSelect.vue'
 import catalogue from './currencies.json'
 import { version } from '../package.json'
 import { words, type Word } from './i18n'
@@ -65,9 +66,9 @@ const percent = (v: number | null | undefined) =>
   v == null ? '—' : `${v >= 0 ? '+' : ''}${number(v, 2)}%`
 const dateTime = (v?: string | null) =>
   v ? new Date(v).toLocaleString(locale.value, { hour12: false }) : t('never')
-const currencyName = (code: string) => {
+const currencyName = (code: string, language = locale.value) => {
   try {
-    return new Intl.DisplayNames([locale.value], { type: 'currency' }).of(code) || code
+    return new Intl.DisplayNames([language], { type: 'currency' }).of(code) || code
   } catch {
     return code
   }
@@ -80,6 +81,27 @@ const sortedCurrencies = computed(() =>
   ),
 )
 const codes = computed(() => new Set(currencies.value.map((c) => c.iso_code)))
+const currencyOptions = computed<SelectOption[]>(() =>
+  sortedCurrencies.value.map((c) => ({
+    value: c.iso_code,
+    label: c.iso_code,
+    description: currencyName(c.iso_code),
+    searchText: `${c.name} ${currencyName(c.iso_code, 'zh-CN')} ${currencyName(c.iso_code, 'en-US')}`,
+    favorite: settings.favorites.includes(c.iso_code),
+    group: t(settings.favorites.includes(c.iso_code) ? 'favorites' : 'allCurrencies'),
+    note: discontinued(c.iso_code) ? t('historical') : undefined,
+  })),
+)
+const dropdownLabels = computed(() => ({
+  searchPlaceholder: t('searchCurrencies'),
+  emptyLabel: t('noMatches'),
+}))
+const themeOptions = computed<SelectOption[]>(() =>
+  ['light', 'dark', 'system'].map((value) => ({
+    value,
+    label: t(value as 'light' | 'dark' | 'system'),
+  })),
+)
 const requiredCurrencies = computed(() =>
   [
     ...new Set([
@@ -633,15 +655,14 @@ onBeforeUnmount(() => {
           <section class="pair-controls">
             <label class="base-control"
               ><span>{{ t('base') }}</span
-              ><select
-                :value="settings.base"
+              ><AppSelect
+                :model-value="settings.base"
                 :disabled="busy"
-                @change="changeBase(($event.target as HTMLSelectElement).value)"
-              >
-                <option v-for="c in sortedCurrencies" :key="c.iso_code" :value="c.iso_code">
-                  {{ c.iso_code }} · {{ currencyName(c.iso_code) }}
-                </option>
-              </select></label
+                :label="t('base')"
+                :options="currencyOptions"
+                searchable
+                v-bind="dropdownLabels"
+                @update:model-value="changeBase" /></label
             ><span class="control-divider"></span>
             <div class="compare-control">
               <span class="field-label">{{ t('compare') }}</span>
@@ -655,24 +676,21 @@ onBeforeUnmount(() => {
                   >
                     ×
                   </button></span
-                ><select
+                ><AppSelect
                   v-model="selectedAdd"
-                  :aria-label="t('addCurrency')"
+                  :label="t('addCurrency')"
+                  :placeholder="`＋ ${t('addCurrency')}`"
                   :disabled="busy || settings.quotes.length >= 8"
                   class="add-select"
-                  @change="addQuote"
-                >
-                  <option value="">＋ {{ t('addCurrency') }}</option>
-                  <option
-                    v-for="c in sortedCurrencies.filter(
-                      (c) => c.iso_code !== settings.base && !settings.quotes.includes(c.iso_code),
-                    )"
-                    :key="c.iso_code"
-                    :value="c.iso_code"
-                  >
-                    {{ c.iso_code }} · {{ currencyName(c.iso_code) }}
-                  </option>
-                </select>
+                  :options="
+                    currencyOptions.filter(
+                      (c) => c.value !== settings.base && !settings.quotes.includes(c.value),
+                    )
+                  "
+                  searchable
+                  v-bind="dropdownLabels"
+                  @update:model-value="addQuote"
+                />
               </div>
             </div>
           </section>
@@ -891,15 +909,15 @@ onBeforeUnmount(() => {
                   min="0"
                   step="any"
                   inputmode="decimal"
-                /><select
+                /><AppSelect
                   v-model="settings.converterBase"
                   :disabled="busy"
-                  :aria-label="`${t('converter')} ${t('base')}`"
-                >
-                  <option v-for="c in sortedCurrencies" :key="c.iso_code" :value="c.iso_code">
-                    {{ c.iso_code }}
-                  </option>
-                </select>
+                  :label="`${t('converter')} ${t('base')}`"
+                  :options="currencyOptions"
+                  searchable
+                  compact
+                  v-bind="dropdownLabels"
+                />
               </div>
               <div class="converter-arrow">
                 <span></span
@@ -918,15 +936,15 @@ onBeforeUnmount(() => {
                 ><span></span>
               </div>
               <div class="result-label">
-                <span class="field-label">{{ t('result') }}</span><select
+                <span class="field-label">{{ t('result') }}</span><AppSelect
                   v-model="settings.converterQuote"
                   :disabled="busy"
-                  :aria-label="`${t('converter')} ${t('currency')}`"
-                >
-                  <option v-for="c in sortedCurrencies" :key="c.iso_code" :value="c.iso_code">
-                    {{ c.iso_code }}
-                  </option>
-                </select>
+                  :label="`${t('converter')} ${t('currency')}`"
+                  :options="currencyOptions"
+                  searchable
+                  compact
+                  v-bind="dropdownLabels"
+                />
               </div>
               <output class="converter-result"
                 >{{ number(converted, 2) }}<small>{{ settings.converterQuote }}</small></output
@@ -1106,27 +1124,25 @@ onBeforeUnmount(() => {
           </section>
           <section class="panel settings-panel">
             <div class="setting-row">
-              <label for="language">{{ t('language') }}</label><select
+              <label for="language">{{ t('language') }}</label><AppSelect
                 id="language"
                 v-model="settings.lang"
-              >
-                <option value="zh">简体中文</option>
-                <option value="en">English</option>
-              </select>
+                :label="t('language')"
+                :options="[
+                  { value: 'zh', label: '简体中文' },
+                  { value: 'en', label: 'English' },
+                ]"
+                v-bind="dropdownLabels"
+              />
             </div>
             <div class="setting-row">
-              <label for="theme">{{ t('theme') }}</label><select
+              <label for="theme">{{ t('theme') }}</label><AppSelect
                 id="theme"
                 v-model="settings.theme"
-              >
-                <option
-                  v-for="theme in ['light', 'dark', 'system'] as const"
-                  :key="theme"
-                  :value="theme"
-                >
-                  {{ t(theme) }}
-                </option>
-              </select>
+                :label="t('theme')"
+                :options="themeOptions"
+                v-bind="dropdownLabels"
+              />
             </div>
             <div class="setting-row">
               <div>
