@@ -611,25 +611,6 @@ td i {
   box-shadow: var(--shadow);
   overflow: hidden;
 }
-.quote-card::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 23px;
-  bottom: 23px;
-  width: 3px;
-  background: #16786a;
-  border-radius: 0 4px 4px 0;
-}
-.quote-card:nth-child(4n + 2)::before {
-  background: #c28435;
-}
-.quote-card:nth-child(4n + 3)::before {
-  background: #4772c4;
-}
-.quote-card:nth-child(4n)::before {
-  background: #9c64a6;
-}
 .quote-top {
   display: flex;
   align-items: center;
@@ -1496,11 +1477,6 @@ tbody tr:last-child td {
   .quote-card {
     padding: 13px 12px;
     border-radius: 11px;
-  }
-  .quote-card::before {
-    top: 18px;
-    bottom: 18px;
-    width: 2px;
   }
   .quote-top {
     gap: 2px;

@@ -91,4 +91,4 @@ npm audit
 
 代码入口：`src/App.vue`（状态与操作）、`src/components/RateChart.vue`（图表）、`src/math.ts`（纯计算）、`src/api.ts`（来源适配）、`src/storage.ts`（缓存与备份）、`src/exports.ts`（导出）、`src/i18n.ts`（文案）。`src/currencies.json` 为 ECB 目录启动快照，运行时通过同来源目录更新。
 
-正式需求见 [SPEC.md](docs/SPEC.md)，原始问题及确认见 [DECISIONS.md](docs/DECISIONS.md)，版本变化见 [CHANGELOG.md](docs/CHANGELOG.md)。Git 使用 SemVer 标签，当前版本 v1.1.0，历史标签保留。构建生成 `dist/third-party-licenses.txt`，保留运行时依赖的许可与 NOTICE，包括 Vue / idb 的 MIT、ECharts 的 Apache-2.0。数据受 ECB 上游条款约束，Frankfurter 软件许可不替代数据条款。
+正式需求见 [SPEC.md](docs/SPEC.md)，原始问题及确认见 [DECISIONS.md](docs/DECISIONS.md)，版本变化见 [CHANGELOG.md](docs/CHANGELOG.md)。Git 使用 SemVer 标签，当前版本 v1.1.1，历史标签保留。构建生成 `dist/third-party-licenses.txt`，保留运行时依赖的许可与 NOTICE，包括 Vue / idb 的 MIT、ECharts 的 Apache-2.0。数据受 ECB 上游条款约束，Frankfurter 软件许可不替代数据条款。
