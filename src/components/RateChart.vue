@@ -27,6 +27,7 @@ const props = defineProps<{
   groups: Group[]
   indexed: (number | null)[][]
   quotes: string[]
+  hidden: string[]
   base: string
   mode: Mode
   frequency: Frequency
@@ -141,9 +142,10 @@ function render() {
         return (
           `<b>${header}</b>` +
           props.quotes
-            .map(
-              (quote, j) =>
-                `<br/><span style="color:${colors[j]}">●</span> ${props.base}/${quote}　${values[i]?.[j] == null ? '—' : Number(values[i]![j]).toLocaleString(props.lang, { maximumFractionDigits: 6 })}${props.mode === 'index' && g.values[j] != null ? ` <small>(${g.values[j]!.toFixed(5)})</small>` : ''}`,
+            .map((quote, j) =>
+              props.hidden.includes(quote)
+                ? ''
+                : `<br/><span style="color:${colors[j]}">●</span> ${props.base}/${quote}　${values[i]?.[j] == null ? '—' : Number(values[i]![j]).toLocaleString(props.lang, { maximumFractionDigits: 6 })}${props.mode === 'index' && g.values[j] != null ? ` <small>(${g.values[j]!.toFixed(5)})</small>` : ''}`,
             )
             .join('')
         )
@@ -179,7 +181,7 @@ function render() {
       type: 'line',
       xAxisIndex: separate ? i : 0,
       yAxisIndex: props.mode === 'raw' ? i : 0,
-      data: values.map((row) => row[i]),
+      data: values.map((row) => (props.hidden.includes(quote) ? null : row[i])),
       showSymbol: props.groups.length <= 25,
       symbolSize: 5,
       connectNulls: false,
@@ -199,6 +201,7 @@ watch(
   () => [
     props.groups,
     props.indexed,
+    props.hidden.join(),
     props.quotes.join(','),
     props.base,
     props.mode,
@@ -240,7 +243,9 @@ function png() {
     ]
     option.legend = [
       {
-        data: props.quotes.map((c) => `${props.base}/${c}`),
+        data: props.quotes
+          .filter((c) => !props.hidden.includes(c))
+          .map((c) => `${props.base}/${c}`),
         top: 57,
         left: 60,
         textStyle: { color: text, fontSize: 10 },

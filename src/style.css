@@ -2088,3 +2088,53 @@ tbody tr:last-child td {
     min-width: 120px;
   }
 }
+.view-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px 0;
+}
+.view-controls .app-select,
+.view-controls input {
+  width: 180px;
+  max-width: 100%;
+}
+.chart-legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 5px 9px;
+  font-size: 14px;
+}
+.chart-legend button[aria-pressed='false'] {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.presets button[aria-pressed='true'] {
+  color: var(--green);
+  background: var(--soft);
+}
+.sync-detail {
+  padding: 8px 24px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.historical-conversion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+.historical-conversion label,
+.historical-conversion p {
+  flex-basis: 100%;
+  font-size: 14px;
+  color: var(--muted);
+}
+.historical-conversion input {
+  flex: 1;
+  min-width: 130px;
+}

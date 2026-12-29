@@ -43,6 +43,53 @@ async function waitReady(page: Page) {
   })
   await expect(page.locator('.rate-chart canvas')).toBeVisible()
 }
+
+test('saved views, historical conversion and curve visibility', async ({ page }) => {
+  await mockProvider(page)
+  await waitReady(page)
+  const legend = page.getByRole('button', { name: 'EUR/USD', exact: true })
+  const indexDate = await page.locator('.base-date').textContent()
+  await legend.click()
+  await expect(legend).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('.base-date')).toHaveText(indexDate!)
+  await legend.click()
+  await page.getByRole('button', { name: '1Y', exact: true }).click()
+  await expect(page.getByRole('button', { name: '1Y', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await page.getByLabel('视图名称').fill('ECB 研究')
+  await expect(page.getByRole('button', { name: '更新数据', exact: true })).toBeEnabled()
+  const requests: string[] = []
+  const trackRequest = (request: { url(): string }) => {
+    if (request.url().startsWith('https://api.frankfurter.dev/')) requests.push(request.url())
+  }
+  page.on('request', trackRequest)
+  await page.getByRole('button', { name: '保存视图', exact: true }).click()
+  await expect(page.locator('.toast').filter({ hasText: '分析视图已保存' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '5Y', exact: true })).toBeEnabled()
+  expect(requests).toEqual([])
+  page.off('request', trackRequest)
+  await page.getByRole('button', { name: '5Y', exact: true }).click()
+  const savedViewPicker = page.getByRole('combobox', { name: '已保存视图', exact: true })
+  await expect(savedViewPicker).toHaveText('自定义视图')
+  await chooseOption(page, '已保存视图', 'ECB 研究')
+  await expect(page.getByRole('button', { name: '1Y', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await chooseOption(page, '已保存视图', '自定义视图')
+  await expect(savedViewPicker).toHaveText('自定义视图')
+  await expect(page.getByRole('button', { name: '1Y', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await chooseOption(page, '已保存视图', 'ECB 研究')
+  await page.locator('#conversion-date').fill('2024-01-07')
+  await page.getByRole('button', { name: '查询', exact: true }).click()
+  await expect(page.locator('.historical-conversion')).toContainText('2024-01-05')
+  await expect(page.locator('.converter-result')).not.toContainText('—')
+})
 async function chooseOption(page: Page, label: string, option: string) {
   await page.getByRole('combobox', { name: label, exact: true }).click()
   await page.getByRole('option', { name: new RegExp(`^${option}(?: ·|$)`) }).click()

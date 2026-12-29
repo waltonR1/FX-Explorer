@@ -158,3 +158,38 @@ export function splitRange(from: string, to: string) {
   }
   return chunks
 }
+
+export function shiftDate(date: string, days: number) {
+  return new Date(Date.parse(date) + days * 86400000).toISOString().slice(0, 10)
+}
+
+export function coverageGaps(ranges: Series['ranges'], from: string, to: string) {
+  const gaps: { from: string; to: string }[] = []
+  let cursor = from
+  for (const range of [...ranges].sort((a, b) => a.from.localeCompare(b.from))) {
+    if (range.to < cursor) continue
+    if (range.from > to) break
+    if (range.from > cursor) gaps.push({ from: cursor, to: shiftDate(range.from, -1) })
+    if (range.to >= to) return gaps
+    cursor = shiftDate(range.to, 1)
+  }
+  if (cursor <= to) gaps.push({ from: cursor, to })
+  return gaps
+}
+
+export function historicalPair(series: Series[], base: string, quote: string, date: string) {
+  if (base === quote) return latestPair(series, base, quote)
+  const from = shiftDate(date, -14)
+  const observation = dailyRows(series, base, [quote], from, date)
+    .reverse()
+    .find((row) => row.values[0] !== null)
+  if (!observation) return null
+  return latestPair(
+    series.map((item) => ({
+      ...item,
+      latest: item.observations.find((row) => row.date === observation.date),
+    })),
+    base,
+    quote,
+  )
+}

@@ -7,9 +7,12 @@ import AppSelect, { type SelectOption } from './components/AppSelect.vue'
 import catalogue from './currencies.json'
 import { version } from '../package.json'
 import { words, type Word } from './i18n'
-import type { Currency, Frequency, Series, Settings, Backup } from './types'
+import type { Currency, Frequency, Series, Settings, Backup, RangePreset } from './types'
 import {
   aggregate,
+  coverageGaps,
+  historicalPair,
+  shiftDate,
   dailyRows,
   isCovered,
   latestPair,
@@ -40,6 +43,101 @@ const currencies = ref<Currency[]>(catalogue)
 const series = ref<Series[]>([])
 const tab = ref<'overview' | 'local' | 'settings'>('overview')
 const ready = ref(false)
+const historyDate = ref('')
+const checkedHistory = ref('')
+const hidden = ref<string[]>([])
+const viewName = ref('')
+const selectedView = ref('')
+const presets: RangePreset[] = ['1m', '3m', '1y', '5y', '10y', 'all']
+const syncResult = ref('')
+const lastSync = ref('')
+let lastSyncAttempt = 0
+const syncDescription = computed(() => {
+  if (syncResult.value === 'failed') return t('fetchFailed')
+  if (syncResult.value === 'storage') return t('cacheFailed')
+  const [added, requests] = syncResult.value.split(':').map(Number)
+  if (added) return tr('新增 ' + added + ' 条源数据观察值', added + ' new source observations')
+  return requests
+    ? tr('已检查来源，暂无新增观察值', 'Source checked. No new observations')
+    : tr('本次使用现有缓存', 'Used existing cache')
+})
+const tr = (zh: string, en: string) => (settings.lang === 'zh' ? zh : en)
+const savedViews = computed(() => settings.views ?? [])
+async function saveView() {
+  const name = viewName.value.trim()
+  if (!name || (savedViews.value.length >= 30 && !savedViews.value.some((v) => v.name === name)))
+    return
+  const { base, quotes, from, to, frequency, mode, rangePreset } = settings
+  settings.views = [
+    ...savedViews.value.filter((v) => v.name !== name),
+    {
+      name,
+      base,
+      quotes: [...quotes],
+      from,
+      to,
+      frequency,
+      mode,
+      rangePreset: rangePreset ?? null,
+    },
+  ]
+  selectedView.value = name
+  viewName.value = ''
+  try {
+    await saveSettings(settings)
+    if (active) notice.value = 'viewSaved'
+  } catch {
+    if (active) storageWarning.value = true
+  }
+}
+function loadView(name: string) {
+  selectedView.value = name
+  const view = savedViews.value.find((v) => v.name === name)
+  if (!view) return
+  const { base, quotes, from, to, frequency, mode, rangePreset } = view
+  Object.assign(settings, { base, quotes: [...quotes], from, to, frequency, mode, rangePreset })
+  hidden.value = []
+  updateRollingRange()
+  draftFrom.value = settings.from
+  draftTo.value = settings.to
+}
+function deleteView() {
+  settings.views = savedViews.value.filter((view) => view.name !== selectedView.value)
+  selectedView.value = ''
+}
+function cancelView() {
+  selectedView.value = ''
+}
+function viewSignature(
+  view: Pick<Settings, 'base' | 'quotes' | 'from' | 'to' | 'frequency' | 'mode' | 'rangePreset'>,
+) {
+  return JSON.stringify([
+    view.base,
+    view.quotes,
+    view.frequency,
+    view.mode,
+    view.rangePreset ?? [view.from, view.to],
+  ])
+}
+watch(
+  () => viewSignature(settings),
+  (signature) => {
+    const view = savedViews.value.find((item) => item.name === selectedView.value)
+    if (view && viewSignature(view) !== signature) cancelView()
+  },
+)
+function toggleCurve(code: string) {
+  hidden.value = hidden.value.includes(code)
+    ? hidden.value.filter((c) => c !== code)
+    : [...hidden.value, code]
+}
+watch(
+  () => [settings.converterBase, settings.converterQuote, historyDate.value],
+  () => {
+    checkedHistory.value = ''
+  },
+  { flush: 'sync' },
+)
 const busy = ref(false)
 const online = ref(navigator.onLine)
 const notice = ref<Word | null>(null)
@@ -141,7 +239,16 @@ const latest = computed(() =>
   settings.quotes.map((c) => latestPair(series.value, settings.base, c)),
 )
 const conversion = computed(() =>
-  latestPair(series.value, settings.converterBase, settings.converterQuote),
+  historyDate.value
+    ? checkedHistory.value === historyDate.value
+      ? historicalPair(
+          series.value,
+          settings.converterBase,
+          settings.converterQuote,
+          historyDate.value,
+        )
+      : null
+    : latestPair(series.value, settings.converterBase, settings.converterQuote),
 )
 const validAmount = computed(
   () => amount.value !== '' && Number.isFinite(Number(amount.value)) && Number(amount.value) >= 0,
@@ -190,7 +297,7 @@ const toastItems = computed<ToastItem[]>(() => {
   if (notice.value)
     items.push({
       id: 'notice',
-      message: t(notice.value),
+      message: notice.value === 'updated' ? syncDescription.value : t(notice.value),
       kind: notice.value === 'maxQuotes' || notice.value === 'offlineAction' ? 'info' : 'success',
       duration: 4500,
     })
@@ -250,13 +357,13 @@ watch(
   { deep: true },
 )
 watch(
-  () => [
-    settings.base,
-    settings.quotes.join(','),
-    settings.from,
-    settings.to,
-    settings.converterBase,
-    settings.converterQuote,
+  [
+    () => settings.base,
+    () => settings.quotes.join(','),
+    () => settings.from,
+    () => settings.to,
+    () => settings.converterBase,
+    () => settings.converterQuote,
   ],
   () => {
     if (ready.value && !busy.value && online.value) void sync(false, false)
@@ -308,11 +415,19 @@ function applyDates() {
     return
   }
   error.value = null
+  settings.rangePreset = null
   settings.from = draftFrom.value
   settings.to = draftTo.value
 }
-function preset(value: string) {
-  settings.to = today()
+function preset(value: RangePreset) {
+  settings.rangePreset = value
+  updateRollingRange()
+}
+function updateRollingRange() {
+  const value = settings.rangePreset
+  if (!value) return
+  const dates = latest.value.flatMap((rate) => (rate?.date ? [rate.date] : []))
+  settings.to = dates.sort().at(-1) ?? today()
   settings.from =
     value === 'all'
       ? '1999-01-04'
@@ -355,21 +470,60 @@ async function ingest(currencies: string[], from?: string, to?: string) {
         !from,
       ),
     )
+  const added = [...batch.observations].reduce((count, [code, observations]) => {
+    const existing = new Set(
+      series.value.find((item) => item.currency === code)?.observations.map((row) => row.date),
+    )
+    return (
+      count +
+      new Set(observations.filter((row) => !existing.has(row.date)).map((row) => row.date)).size
+    )
+  }, 0)
   series.value = [...updated.values()]
   await persist()
+  return added
 }
-async function sync(full: boolean, force: boolean) {
+async function lookupHistory() {
+  const date = historyDate.value
+  if (!validDate(date) || date < '1999-01-04' || date > today() || busy.value) return
+  const from = [shiftDate(date, -14), '1999-01-04'].sort().at(-1)!
+  busy.value = true
+  error.value = null
+  try {
+    if (online.value) {
+      for (const code of new Set([settings.converterBase, settings.converterQuote])) {
+        if (code === 'EUR' || settings.converterBase === settings.converterQuote) continue
+        for (const gap of coverageGaps(
+          series.value.find((item) => item.currency === code)?.ranges ?? [],
+          from,
+          date,
+        ))
+          await ingest([code], gap.from, gap.to)
+      }
+    }
+    checkedHistory.value = date
+  } catch {
+    checkedHistory.value = date
+    if (active) error.value = 'fetchFailed'
+  } finally {
+    busy.value = false
+  }
+}
+async function sync(full: boolean, force: boolean, gapsOnly = false) {
   if (busy.value || !ready.value) return
   if (!online.value) {
     notice.value = 'offlineAction'
     return
   }
+  lastSyncAttempt = Date.now()
   busy.value = true
   error.value = null
   notice.value = null
   cacheWriteFailed = false
   controller = new AbortController()
   try {
+    let added = 0
+    let requests = 0
     const latestDue = requiredCurrencies.value.filter(
       (c) =>
         force ||
@@ -377,9 +531,13 @@ async function sync(full: boolean, force: boolean) {
         Date.now() - Date.parse(series.value.find((s) => s.currency === c)!.latest!.fetchedAt) >
           30 * 60000,
     )
-    if (latestDue.length) await ingest(latestDue)
+    if (latestDue.length && !gapsOnly) {
+      added += (await ingest(latestDue)) ?? 0
+      requests++
+    }
+    updateRollingRange()
     const begin = full ? '1999-01-04' : settings.from
-    const end = full ? today() : settings.to
+    const end = full || (settings.rangePreset && !gapsOnly) ? today() : settings.to
     const chunks = splitRange(begin, end)
     for (let i = 0; i < chunks.length; i++) {
       const chunk = chunks[i]!
@@ -393,13 +551,34 @@ async function sync(full: boolean, force: boolean) {
             chunk.to,
           ),
       )
-      if (missing.length) await ingest(missing, chunk.from, chunk.to)
+      if (force && missing.length) {
+        added += (await ingest(missing, chunk.from, chunk.to)) ?? 0
+        requests++
+      } else {
+        const batches = new Map<string, { from: string; to: string; currencies: string[] }>()
+        for (const code of missing) {
+          for (const gap of coverageGaps(
+            series.value.find((item) => item.currency === code)?.ranges ?? [],
+            chunk.from,
+            chunk.to,
+          )) {
+            const key = gap.from + gap.to
+            const batch = batches.get(key) ?? { ...gap, currencies: [] }
+            batch.currencies.push(code)
+            batches.set(key, batch)
+          }
+        }
+        for (const batch of batches.values()) {
+          added += (await ingest(batch.currencies, batch.from, batch.to)) ?? 0
+          requests++
+        }
+      }
     }
     // Keep recent history fresh without repeatedly downloading older years.
     const recent = new Date(today() + 'T00:00:00Z')
     recent.setUTCDate(recent.getUTCDate() - 7)
     const recentFrom = recent.toISOString().slice(0, 10)
-    if (!force && !full && end >= recentFrom) {
+    if (!gapsOnly && !force && !full && end >= recentFrom && begin <= end) {
       const from = begin > recentFrom ? begin : recentFrom
       const due = chartCurrencies.value.filter(
         (c) =>
@@ -410,9 +589,15 @@ async function sync(full: boolean, force: boolean) {
             30 * 60000,
           ),
       )
-      if (due.length) await ingest(due, from, end)
+      if (due.length) {
+        added += (await ingest(due, from, end)) ?? 0
+        requests++
+      }
     }
-    notice.value = cacheWriteFailed ? null : full ? 'historyReady' : 'updated'
+    lastSync.value = new Date().toISOString()
+    syncResult.value = cacheWriteFailed ? 'storage' : String(added) + ':' + String(requests)
+    if (full && !cacheWriteFailed) notice.value = 'historyReady'
+    else if ((added || force || gapsOnly) && !cacheWriteFailed) notice.value = 'updated'
     // Catalogue refresh is optional and cannot invalidate already loaded rates.
     try {
       const list = await fetchCurrencies(controller.signal)
@@ -422,6 +607,8 @@ async function sync(full: boolean, force: boolean) {
       /* Retain the shipped or cached ECB-only catalogue. */
     }
   } catch {
+    syncResult.value = 'failed'
+    lastSync.value = new Date().toISOString()
     if (active) error.value = 'fetchFailed'
   } finally {
     busy.value = false
@@ -510,7 +697,12 @@ function onSystemTheme(e: MediaQueryListEvent) {
   systemDark.value = e.matches
 }
 function onVisible() {
-  if (document.visibilityState === 'visible' && settings.autoUpdate && ready.value)
+  if (
+    document.visibilityState === 'visible' &&
+    settings.autoUpdate &&
+    ready.value &&
+    Date.now() - lastSyncAttempt >= 30 * 60000
+  )
     void sync(false, false)
 }
 onMounted(async () => {
@@ -532,6 +724,7 @@ onMounted(async () => {
       )
     )
       currencies.value = saved.currencies
+    updateRollingRange()
     draftFrom.value = settings.from
     draftTo.value = settings.to
   } catch {
@@ -753,7 +946,8 @@ onBeforeUnmount(() => {
             <div class="chart-toolbar">
               <div class="presets">
                 <button
-                  v-for="r in ['1m', '3m', '1y', '5y', '10y', 'all']"
+                  v-for="r in presets"
+                  :aria-pressed="settings.rangePreset === r"
                   :key="r"
                   :disabled="busy"
                   @click="preset(r)"
@@ -782,11 +976,45 @@ onBeforeUnmount(() => {
                 /><button :disabled="busy" @click="applyDates">{{ t('apply') }}</button>
               </div>
             </div>
+            <div class="view-controls">
+              <AppSelect
+                :label="tr('已保存视图', 'Saved views')"
+                :placeholder="tr('自定义视图', 'Custom view')"
+                :model-value="selectedView"
+                :options="[
+                  ...(selectedView
+                    ? [{ value: '', label: tr('自定义视图', 'Custom view') }]
+                    : []),
+                  ...savedViews.map((v) => ({ value: v.name, label: v.name })),
+                ]"
+                :empty-label="t('noMatches')"
+                :disabled="busy"
+                @update:model-value="loadView"
+              />
+              <input
+                v-model="viewName"
+                maxlength="60"
+                :aria-label="tr('视图名称', 'View name')"
+                :placeholder="tr('视图名称', 'View name')"
+                @keydown.enter="saveView"
+              />
+              <button :disabled="!viewName.trim()" @click="saveView">
+                {{ tr('保存视图', 'Save view') }}
+              </button>
+              <button v-if="selectedView" :disabled="busy" @click="deleteView">
+                {{ tr('删除已选视图', 'Delete selected view') }}
+              </button>
+            </div>
             <div class="chart-subtoolbar">
               <div class="chart-legend">
-                <span v-for="(code, i) in settings.quotes" :key="code"
-                  ><i :class="`series-${i}`"></i>{{ settings.base }}/{{ code }}</span
+                <button
+                  v-for="(code, i) in settings.quotes"
+                  :key="code"
+                  :aria-pressed="!hidden.includes(code)"
+                  @click="toggleCurve(code)"
                 >
+                  <i :class="`series-${i}`"></i>{{ settings.base }}/{{ code }}
+                </button>
               </div>
               <div class="segmented compact">
                 <button
@@ -799,7 +1027,15 @@ onBeforeUnmount(() => {
                 </button>
               </div>
             </div>
-            <p v-if="incomplete" class="inline-warning">{{ t('partial') }}</p>
+            <p v-if="incomplete" class="inline-warning">
+              {{ t('partial') }}
+              <button :disabled="busy || !online" @click="sync(false, false, true)">
+                {{ tr('补下载缺口', 'Download missing ranges') }}
+              </button>
+            </p>
+            <p v-if="lastSync" class="sync-detail">
+              {{ dateTime(lastSync) }} · {{ syncDescription }}
+            </p>
             <p
               v-if="settings.mode === 'index' && !normalized.base && groups.length"
               class="inline-warning"
@@ -811,6 +1047,7 @@ onBeforeUnmount(() => {
               ref="chart"
               :groups="groups"
               :indexed="normalized.values"
+              :hidden="hidden"
               :quotes="settings.quotes"
               :base="settings.base"
               :mode="settings.mode"
@@ -946,6 +1183,39 @@ onBeforeUnmount(() => {
                   v-bind="dropdownLabels"
                 />
               </div>
+              <div class="historical-conversion">
+                <label for="conversion-date">{{
+                  tr('历史日期（留空使用最新）', 'Historical date (blank for latest)')
+                }}</label>
+                <input
+                  id="conversion-date"
+                  v-model="historyDate"
+                  type="date"
+                  min="1999-01-04"
+                  :max="today()"
+                  :disabled="busy"
+                />
+                <button
+                  :disabled="
+                    busy || !historyDate || historyDate < '1999-01-04' || historyDate > today()
+                  "
+                  @click="lookupHistory"
+                >
+                  {{ tr('查询', 'Look up') }}
+                </button>
+                <p v-if="historyDate && checkedHistory === historyDate" class="small">
+                  {{
+                    conversion?.date
+                      ? tr('实际观察日期', 'Observation used') + ' · ' + conversion.date
+                      : conversion
+                        ? t('identity')
+                        : tr(
+                            '所选日期及此前 14 天没有可用的同日观察值',
+                            'No matching observations on or within 14 days before the selected date',
+                          )
+                  }}
+                </p>
+              </div>
               <output class="converter-result"
                 >{{ number(converted, 2) }}<small>{{ settings.converterQuote }}</small></output
               >
@@ -957,11 +1227,25 @@ onBeforeUnmount(() => {
                 >
               </p>
               <p v-if="!validAmount" class="small warning-text">{{ t('amountError') }}</p>
-              <p v-if="conversion && staleDate(conversion.date)" class="small warning-text">
+              <p
+                v-if="!historyDate && conversion && staleDate(conversion.date)"
+                class="small warning-text"
+              >
                 {{ t('historicalQuote') }}
               </p>
-              <p v-if="!conversion" class="small warning-text">{{ t('sameDate') }}</p>
-              <p class="converter-note">{{ t('converterNote') }}</p>
+              <p v-if="!historyDate && !conversion" class="small warning-text">
+                {{ t('sameDate') }}
+              </p>
+              <p class="converter-note">
+                {{
+                  historyDate
+                    ? tr(
+                        '按所选日期或此前最近的同日 ECB 参考价换算。',
+                        'Uses ECB observations on or before the selected date.',
+                      )
+                    : t('converterNote')
+                }}
+              </p>
             </section>
           </div>
           <section class="source-panel">

@@ -19,6 +19,8 @@ export const defaults = (): Settings => ({
   base: 'EUR',
   quotes: ['USD', 'CNY', 'GBP', 'JPY'],
   favorites: ['EUR', 'USD', 'CNY', 'GBP', 'JPY'],
+  rangePreset: '5y',
+  views: [],
   from: yearsBefore(today(), 5),
   to: today(),
   frequency: 'day',
@@ -105,6 +107,29 @@ export function validateSettings(input: unknown, codes: Set<string>): Settings {
     throw new Error('Invalid settings')
   return JSON.parse(
     JSON.stringify({
+      rangePreset: ['1m', '3m', '1y', '5y', '10y', 'all'].includes(settings.rangePreset ?? '')
+        ? settings.rangePreset
+        : null,
+      views: Array.isArray(settings.views)
+        ? settings.views.slice(0, 30).flatMap((view) => {
+            if (
+              !view ||
+              typeof view.name !== 'string' ||
+              !view.name.trim() ||
+              view.name.length > 60
+            )
+              return []
+            try {
+              const { base, quotes, from, to, frequency, mode, rangePreset } = validateSettings(
+                { ...settings, ...view, views: [] },
+                codes,
+              )
+              return [{ name: view.name, base, quotes, from, to, frequency, mode, rangePreset }]
+            } catch {
+              return []
+            }
+          })
+        : [],
       lang: settings.lang,
       theme: settings.theme,
       base: settings.base,

@@ -1,5 +1,6 @@
 export const words = {
   zh: {
+    viewSaved: '分析视图已保存',
     searchCurrencies: '搜索币种代码或名称',
     allCurrencies: '全部币种',
     noMatches: '没有匹配的选项',
@@ -136,6 +137,7 @@ export const words = {
     loading: '正在读取本地工作台…',
   },
   en: {
+    viewSaved: 'Analysis view saved',
     searchCurrencies: 'Search currency code or name',
     allCurrencies: 'All currencies',
     noMatches: 'No matching options',
